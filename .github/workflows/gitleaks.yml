@@ -84,5 +84,8 @@ jobs:
           fi
           # `git` mode scans history rather than the worktree, so a secret that was committed and
           # later deleted is still found. That is the whole point of fetch-depth: 0 above.
+          # --log-opts HEAD: gitleaks defaults to `git log --all`, and fetch-depth: 0 fetches every
+          # branch, so without it one branch's finding fails every other branch's and PR's scan.
+          # HEAD is the PR merge commit or the pushed tip: its whole history, nothing else.
           # shellcheck disable=SC2086
-          gitleaks git $args .
+          gitleaks git $args --log-opts="HEAD" .
