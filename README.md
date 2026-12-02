@@ -78,6 +78,16 @@ held item: the rule is aistos-dev's `includes/scope-guard.md`, the logic `script
 Any other PR passes with a notice. The caller is in `scope-check.yml`'s header; pin `uses:` and
 `script-ref` to the same SHA.
 
+## Files fetched by tools
+
+`mcp/google-oauth-offline.json` is Google's OpenID configuration with
+`?access_type=offline&prompt=consent` on `authorization_endpoint` and the revocation fields left
+out. aistos-dev's Google MCP installer points every Google Workspace server's
+`oauth.authServerMetadataUrl` at it, so Claude Code gets refresh tokens instead of a one-hour
+sign-in, and a new sign-in to one server does not revoke the grant the others share. It must be
+public because Claude Code fetches it without a token. The installer pins it by commit SHA: never
+rewrite this repository's history, and change the file only together with a new pin.
+
 ## What is deliberately NOT here
 
 **A shared lint/test workflow.** The stacks do not converge: a TypeScript monorepo on turbo, a
