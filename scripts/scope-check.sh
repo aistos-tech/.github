@@ -105,7 +105,7 @@ fail() {
   exit 1
 }
 
-if ! printf '%s\n' "$BODY" | grep -qF -- "$MARKER"; then
+if ! grep -qF -- "$MARKER" <<<"$BODY"; then
   note "scope check: not a pipeline PR (no $MARKER), passing. A pipeline PR adds this section:"
   printf '\n%s\n' "$TEMPLATE"
   exit 0
@@ -116,7 +116,7 @@ case ",$LABELS," in *",$HELD_LABEL,"*)
 esac
 
 SECTION=$(printf '%s\n' "$BODY" | sed -n "/$(printf '%s' "$MARKER" | sed 's/[][\.*^$/]/\\&/g')/,\$p")
-printf '%s\n' "$SECTION" | grep -qE '^###[[:space:]]+Beyond the ticket[[:space:]]*$' \
+grep -qE '^###[[:space:]]+Beyond the ticket[[:space:]]*$' <<<"$SECTION" \
   || fail "the marker is there but the \"### Beyond the ticket\" heading is missing."
 CHECKED=$(printf '%s\n' "$SECTION" | grep -oE '^Scope checked:[[:space:]]*`?[0-9a-f]{40}|^Scope checked:[[:space:]]*none' | head -1 | grep -oE '[0-9a-f]{40}|none$')
 [ -n "$CHECKED" ] || fail "the section has no \"Scope checked: <id>\" line."
