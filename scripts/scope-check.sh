@@ -9,7 +9,9 @@
 #           current section with no held item. Also an infrastructure error (no manifest, a fetch
 #           failure, an unknown ref): it fails OPEN with a warning, so an outage never blocks a PR.
 # exit 1 -> fail: the section is missing or malformed, its scope id is stale, a held item is listed,
-#           or the PR carries `scope:held`. The message prints the section to paste.
+#           or the PR carries `scope:held`. The message prints the section to paste. Also, on any
+#           PR, a "## Deviations from the ticket" bullet that cites `decision <id>` with no
+#           `Owner:` answer on the same line: a departure from an agreed plan decision is held.
 # exit 2 -> usage.
 #
 # The rule behind it: aistos-dev's includes/scope-guard.md. The scope id is the patch-id of the PR's
@@ -73,6 +75,17 @@ else
 fi
 g rev-parse -q --verify "$BASE^{commit}" >/dev/null 2>&1 || { warn "unknown base $BASE, check skipped"; exit 0; }
 g rev-parse -q --verify "$HEAD^{commit}" >/dev/null 2>&1 || { warn "unknown head $HEAD, check skipped"; exit 0; }
+
+# Before the uiPaths exit: a departure from an owner-agreed plan decision is held whatever the PR
+# changes (a storage, a layout, a tool), not only an interface.
+if [ -z "$ID_ONLY" ]; then
+  DEVIATIONS=$(printf '%s\n' "$BODY" | awk 'f && /^##/ {exit} f; /^## Deviations from the ticket[[:space:]]*$/ {f=1}')
+  UNANSWERED=$(grep -E '^[[:space:]]*[-*][[:space:]].*[Dd]ecision [A-Za-z0-9]' <<<"$DEVIATIONS" | grep -v 'Owner:')
+  if [ -n "$UNANSWERED" ]; then
+    printf '%s: a deviation departs from an agreed plan decision with no owner answer. The owner answers on the same line ("Owner: <answer> (<date>)"); until then the PR stays held:\n%s\n' "$ME" "$UNANSWERED" >&2
+    exit 1
+  fi
+fi
 
 # The manifest comes from the base when CI asks (--manifest-ref), so a PR cannot narrow its own
 # trigger; locally, from the working tree.
